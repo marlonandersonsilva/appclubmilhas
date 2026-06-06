@@ -1,0 +1,139 @@
+---
+# Enable mutual TLS for the namespace
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: airline-miles
+spec:
+  mtls:
+    mode: STRICT
+
+---
+# Request Authentication for JWT validation
+apiVersion: security.istio.io/v1beta1
+kind: RequestAuthentication
+metadata:
+  name: jwt-auth
+  namespace: airline-miles
+spec:
+  jwtRules:
+  - issuer: "https://auth.example.com"
+    jwksUri: "https://auth.example.com/.well-known/jwks.json"
+    audiences: "airline-miles-api"
+    forwardOriginalToken: true
+
+---
+# Authorization policies for API Gateway
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: api-gateway-authz
+  namespace: airline-miles
+spec:
+  selector:
+    matchLabels:
+      app: api-gateway
+  action: ALLOW
+  rules:
+  # Allow health checks without auth
+  - to:
+    - operation:
+        paths: ["/health"]
+  # Allow login without prior auth
+  - to:
+    - operation:
+        paths: ["/api/auth/*"]
+  # Require auth for other paths
+  - from:
+    - source:
+        principals: ["cluster.local/ns/airline-miles/sa/default"]
+    to:
+    - operation:
+        paths: ["/api/*"]
+
+---
+# Authorization policy for Miles Service (internal access only)
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: miles-service-authz
+  namespace: airline-miles
+spec:
+  selector:
+    matchLabels:
+      app: miles-service
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - "cluster.local/ns/airline-miles/sa/api-gateway"
+        - "cluster.local/ns/airline-miles/sa/booking-service"
+    to:
+    - operation:
+        methods: ["GET", "POST"]
+
+---
+# Authorization policy for Booking Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: booking-service-authz
+  namespace: airline-miles
+spec:
+  selector:
+    matchLabels:
+      app: booking-service
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - "cluster.local/ns/airline-miles/sa/api-gateway"
+    to:
+    - operation:
+        methods: ["GET", "POST", "PATCH", "DELETE"]
+
+---
+# Authorization policy for Airline Integration Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: airline-integration-authz
+  namespace: airline-miles
+spec:
+  selector:
+    matchLabels:
+      app: airline-integration-service
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - "cluster.local/ns/airline-miles/sa/api-gateway"
+        - "cluster.local/ns/airline-miles/sa/booking-service"
+    to:
+    - operation:
+        methods: ["GET", "POST"]
+
+---
+# Authorization policy for Agency Service
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: agency-service-authz
+  namespace: airline-miles
+spec:
+  selector:
+    matchLabels:
+      app: agency-service
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - "cluster.local/ns/airline-miles/sa/api-gateway"
+    to:
+    - operation:
+        methods: ["GET", "POST", "PATCH", "DELETE"]

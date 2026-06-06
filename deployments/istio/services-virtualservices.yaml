@@ -1,0 +1,143 @@
+---
+# Miles Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: miles-service
+  namespace: airline-miles
+spec:
+  hosts:
+  - miles-service
+  - miles-service.airline-miles.svc.cluster.local
+  http:
+  - route:
+    - destination:
+        host: miles-service
+        port:
+          number: 3001
+    timeout: 10s
+    retries:
+      attempts: 3
+      perTryTimeout: 5s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: miles-service
+  namespace: airline-miles
+spec:
+  host: miles-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 50
+      http:
+        http1MaxPendingRequests: 50
+
+---
+# Booking Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: booking-service
+  namespace: airline-miles
+spec:
+  hosts:
+  - booking-service
+  - booking-service.airline-miles.svc.cluster.local
+  http:
+  - route:
+    - destination:
+        host: booking-service
+        port:
+          number: 3002
+    timeout: 15s
+    retries:
+      attempts: 2
+      perTryTimeout: 7s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: booking-service
+  namespace: airline-miles
+spec:
+  host: booking-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 75
+      http:
+        http1MaxPendingRequests: 75
+
+---
+# Airline Integration Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: airline-integration-service
+  namespace: airline-miles
+spec:
+  hosts:
+  - airline-integration-service
+  - airline-integration-service.airline-miles.svc.cluster.local
+  http:
+  - route:
+    - destination:
+        host: airline-integration-service
+        port:
+          number: 3003
+    timeout: 20s
+    retries:
+      attempts: 3
+      perTryTimeout: 8s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: airline-integration-service
+  namespace: airline-miles
+spec:
+  host: airline-integration-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 100
+
+---
+# Agency Service
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: agency-service
+  namespace: airline-miles
+spec:
+  hosts:
+  - agency-service
+  - agency-service.airline-miles.svc.cluster.local
+  http:
+  - route:
+    - destination:
+        host: agency-service
+        port:
+          number: 3004
+    timeout: 10s
+    retries:
+      attempts: 3
+      perTryTimeout: 5s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: agency-service
+  namespace: airline-miles
+spec:
+  host: agency-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 50
+      http:
+        http1MaxPendingRequests: 50

@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "linear": {
+      "command": "npx",
+      "args": ["@linear/sdk", "mcp"],
+      "env": {
+        "LINEAR_API_KEY": "lin_api_YOUR_KEY_HERE"
+      }
+    },
+    "github": {
+      "command": "npx",
+      "args": ["@anthropic-sdk/github-mcp"],
+      "env": {
+        "GITHUB_TOKEN": "ghp_YOUR_TOKEN_HERE"
+      }
+    }
+  }
+}
