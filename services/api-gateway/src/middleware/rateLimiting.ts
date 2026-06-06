@@ -3,11 +3,13 @@ import RedisStore from 'rate-limit-redis';
 import { createClient } from 'redis';
 
 const redisClient = createClient({
-  host: process.env.REDIS_HOST || 'localhost',
-  port: parseInt(process.env.REDIS_PORT || '6379'),
+  socket: {
+    host: process.env.REDIS_HOST || 'localhost',
+    port: parseInt(process.env.REDIS_PORT || '6379'),
+  },
 });
 
-redisClient.connect();
+redisClient.connect().catch(console.error);
 
 export const createRateLimiter = (options: {
   windowMs?: number;
@@ -16,18 +18,18 @@ export const createRateLimiter = (options: {
   skip?: (req: any) => boolean;
 } = {}) => {
   return rateLimit({
-    store: new RedisStore({
+    store: new (RedisStore as any)({
       client: redisClient,
       prefix: 'rl:',
     }),
     windowMs: options.windowMs || 15 * 60 * 1000,
     max: options.max || 100,
-    keyGenerator: options.keyGenerator || ((req) => req.ip),
+    keyGenerator: options.keyGenerator || ((req: any) => req.ip || 'unknown'),
     skip: options.skip || (() => false),
     message: 'Too many requests, please try again later.',
     standardHeaders: true,
     legacyHeaders: false,
-  });
+  } as any);
 };
 
 // Default rate limiters
